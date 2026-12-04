@@ -32,6 +32,7 @@ IoT-система відстеження посилок: трекер на **ES
 | [`frontend`](./frontend) | Вебінтерфейс | HTML/CSS/Vanilla JS, Leaflet, без build-step |
 | [`docs`](./docs) | Архітектурна документація,тести + діаграми | Mermaid |
 | [`docs/architecture`](./docs/architecture) | C4 / UML / ERD / Sequence | Markdown + Mermaid |
+| [`docs/architecture`](./docs/testing) | pytest + ручні тести | Markdown + Mermaid |
 
 ---
 
