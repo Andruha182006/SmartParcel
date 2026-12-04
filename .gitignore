@@ -3,6 +3,7 @@
 # --- Прошивка ESP-IDF (SmartParcel/) ---
 **/build/
 SmartParcel/build/
+SmartParcel/build-test/
 **/.cache/
 SmartParcel/.cache/
 SmartParcel/managed_components/
@@ -26,7 +27,7 @@ backend/venv/
 .coverage
 .coverage.*
 htmlcov/
-backend/*.log
+*.log
 
 # --- Frontend ---
 frontend/node_modules/

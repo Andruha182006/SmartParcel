@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "esp_timer.h"
+#include "imu.h"
 
 /* ------------------------------------------------------------------ */
 /* Версія прошивки                                                      */
@@ -43,9 +44,9 @@
 #define I2C_CLOCK_HZ 100000U
 #define GPS_BAUD     9600U
 
-// MPU6050
-#define ACC_LSB_PER_G     4096.0f   // діапазон ±8 g
-#define GRAVITY           9.80665f
+// MPU6050: LSB/g і g винесені в imu.h (чиста математика, тестується на хості)
+#define ACC_LSB_PER_G     IMU_LSB_PER_G
+#define GRAVITY           IMU_GRAVITY
 #define SHOCK_G_THRESHOLD 2.5f      // g, вище = «удар»
 #define SHOCK_POLL_MS     10U       // опитування піку ~100 Гц
 #define RAD_TO_DEG        (57.29577951308232f)

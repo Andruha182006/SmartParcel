@@ -4,52 +4,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "bmp280.h"
+#include "nmea.h"
 #include "telemetry.h"
 
-// Калібрувальні коефіцієнти BMP280 з NVM датчика
-typedef struct {
-    uint16_t dig_T1;
-    int16_t  dig_T2;
-    int16_t  dig_T3;
-    uint16_t dig_P1;
-    int16_t  dig_P2;
-    int16_t  dig_P3;
-    int16_t  dig_P4;
-    int16_t  dig_P5;
-    int16_t  dig_P6;
-    int16_t  dig_P7;
-    int16_t  dig_P8;
-    int16_t  dig_P9;
-    int32_t  t_fine;
-} bmp280_calib_t;
-
-// Мінімальний NMEA-парсер (замість TinyGPS++ з Arduino)
-typedef struct {
-    uint32_t chars_processed;
-
-    bool     loc_valid;
-    double   lat;
-    double   lon;
-    uint32_t last_fix_ms;
-
-    bool  speed_valid;
-    float speed_kmph;
-
-    bool date_valid;
-    int  year;
-    int  month;
-    int  day;
-
-    bool time_valid;
-    int  hour;
-    int  minute;
-    int  second;
-
-    char   line[128];
-    size_t line_len;
-} gps_parser_t;
-
-// Контекст менеджера датчиків
+/* Sensors manager context */
 typedef struct {
     system_health_t *health;
 
@@ -70,16 +29,16 @@ typedef struct {
     float    peak_g;
 } sensors_t;
 
-// Ініціалізація I2C-шин, датчиків і UART GPS
+/* Initialise I2C buses, sensors and GPS UART. */
 void sensors_init(sensors_t *s, system_health_t *health);
 
-// Викликати часто: годуємо GPS і ловимо піки g
+/* Call often: feeds GPS and catches g-force peaks. */
 void sensors_update(sensors_t *s);
 
-// Знімок усіх датчиків + оновлення здоров'я
+/* Snapshot all sensors and update health. */
 void sensors_sample(sensors_t *s, telemetry_t *t);
 
-// Скидаємо пік g після збереження запису
+/* Reset g peak after a record has been stored. */
 void sensors_reset_peak(sensors_t *s);
 
 #endif /* SMARTPARCEL_SENSORS_H */
