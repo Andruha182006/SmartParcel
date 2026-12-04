@@ -216,6 +216,35 @@ batch-ом (до 20 записів). При помилці/офлайні лог
 
 ---
 
+## 7a. Тестування
+
+Повна документація зі запуском тестів: [`docs/testing/README.md`](./docs/testing/README.md).
+
+| Рівень | Де | Команда | Тестів |
+|---|---|---|---|
+| Backend unit (без БД) | `backend/tests/unit/` | `cd backend; python -m pytest tests/unit -q` | 57 |
+| Backend integration (PostgreSQL) | `backend/tests/integration/` | `cd backend; python -m pytest tests -q` | 34 |
+| Firmware host unit | `SmartParcel/test/` | `bash SmartParcel/test/run_tests.sh` | 37 |
+| Firmware HITL (на платі) | `docs/testing/firmware-hitl-checklist.md` | ручний чек-лист | — |
+| End-to-end | `e2e/` | `python e2e\device_simulator.py --bind` | сценарій |
+
+Перш ніж запустити backend-тести:
+
+```powershell
+cd backend
+pip install -r requirements-dev.txt   # pytest, pytest-asyncio, httpx, pytest-cov
+```
+
+Integration-тести створять тестову БД `spt_test` і накатять Alembic-міграції самі.
+Якщо PostgreSQL має інші реквізити доступу — задайте змінні:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://user:pass@localhost:5432/spt_test"
+$env:TEST_DB_ADMIN_URL = "postgresql+asyncpg://user:pass@localhost:5432/spt"
+```
+
+---
+
 ## 8. Типові проблеми
 
 | Симптом | Причина / рішення |
