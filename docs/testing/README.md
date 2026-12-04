@@ -140,23 +140,3 @@ python e2e\device_simulator.py --tracker PARCEL-001 --pin 1234
 ```
 
 ---
-
-## 5. CI (що варто додати)
-
-| Джоб | Що робить |
-|---|---|
-| `backend` | Postgres service + `pytest -q --cov=app` |
-| `frontend` | Vitest + один Playwright smoke |
-| `firmware` | `idf.py set-target esp32 && idf.py build` + `bash test/run_tests.sh` |
-
-Формат — `.github/workflows/ci.yml`, див. приклад у звіті/завданні курсу.
-
----
-
-## 6. Що додати далі
-
-1. **Frontend unit** (Vitest + jsdom): `api.js` — мапінг помилок, `AuthStore`, `app.js` — `escapeHtml`, `getDeviceState`.
-2. **Frontend E2E** (Playwright): login → список посилок → телеметрія.
-3. **Одноразовий CI** із трьoma джобами.
-4. **Навантаження**: кілька симуляторів одночасно → перевірити `bulk_insert` та `on_conflict`.
-5. **Security**: перевірка, що `device_token` ніде не повертається двічі, що `X-Device-Token` не потрапляє в логи.
