@@ -62,36 +62,36 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    participant S as "Sensors<br/>BMP/MPU/GPS"
+    participant S as "Sensors (BMP/MPU/GPS)"
     participant E as "ESP32"
     participant FS as "SPIFFS JSONL"
     participant A as "FastAPI"
     participant PG as "PostgreSQL"
     participant F as "Frontend"
 
-    Note over E: loop: SEND_INTERVAL_MS (60s)
+    loop Every SEND_INTERVAL_MS (60s)
+        E->>S: sensors_update()
+        S-->>E: g-peak, NMEA chars
 
-    E->>S: sensors_update()
-    S-->>E: g-peak, NMEA chars
+        E->>S: sensors_sample()
+        S-->>E: telemetry_t (temp, pressure, accel, lat/lng, utc)
 
-    E->>S: sensors_sample()
-    S-->>E: telemetry_t (temp, pressure, accel, lat/lng, utc)
+        E->>E: telemetry_to_json()
+        E->>FS: storage_append(line)
 
-    E->>E: telemetry_to_json()
-    E->>FS: storage_append(line)
+        opt Wi-Fi available
+            E->>A: POST /device/records (batch <=20)
+            activate A
+            A->>PG: INSERT ON CONFLICT(tracker_id,time) DO NOTHING
+            PG-->>A: rowcount
+            A-->>E: 201 {"accepted":N,"duplicates":M}
+            deactivate A
 
-    opt Wi-Fi available
-        E->>A: POST /device/records (batch <=20)
-        activate A
-        A->>PG: INSERT ON CONFLICT(tracker_id,time) DO NOTHING
-        PG-->>A: rowcount
-        A-->>E: 201 {"accepted":N,"duplicates":M}
-        deactivate A
-
-        alt accepted + duplicates == sent
-            E->>FS: storage_clear()
-        else network fail / partial
-            E->>FS: keep records, retry next cycle
+            alt accepted + duplicates == sent
+                E->>FS: storage_clear()
+            else network fail / partial
+                E->>FS: keep records, retry next cycle
+            end
         end
     end
 
@@ -121,8 +121,8 @@ sequenceDiagram
     A->>PG: bulk_insert + upsert diagnostics
     PG-->>A: accepted / duplicates
     A->>TW: result
-    TW->>F: ws:push {"tracker":id,"record":...}
-    F->>F: store.dispatch TELEMETRY_UPDATED → re-render
+    TW->>F: ws_push {"tracker":id,"record":...}
+    F->>F: store.dispatch TELEMETRY_UPDATED -> re-render
 ```
 
 ---
@@ -148,16 +148,16 @@ sequenceDiagram
     A-->>F: 202 {"command_id":"...","state":"pending"}
     deactivate A
 
-    B->>E: subscribe devices/{id}/cmd/#
+    B->>E: "subscribe devices/{id}/cmd/#"
     E->>E: task: validate + mutate relay GPIO
     E->>B: publish devices/{id}/ack (status=done, ts)
-    B->>A: subscribe ack → CommandWorker
+    B->>A: subscribe ack -> CommandWorker
     A->>PG: UPDATE device_commands SET state='done'
-    A->>F: ws:push command.ack
+    A->>F: ws_push command.ack
 
     alt timeout (no ack in T)
         A->>PG: set state='timeout'
-        A->>F: ws:push command.failed
+        A->>F: ws_push command.failed
     end
 ```
 
@@ -165,7 +165,7 @@ sequenceDiagram
 
 | Крок | Компонент | Дія |
 |---|---|---|
-| 1 | Frontend | Відправляє команду користуча |
+| 1 | Frontend | Відправляє команду користувача |
 | 2 | API | RBAC, власник, rate-limit; `202 Accepted` + `command_id` |
 | 3 | API | Persist у `device_commands` + publish у брокер |
 | 4 | ESP32 | Subscribe cmd-topic, валідація, виконання |
