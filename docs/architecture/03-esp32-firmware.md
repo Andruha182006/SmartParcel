@@ -90,6 +90,8 @@ flowchart TB
 
 ## 2. UML State Machine (життєвий цикл)
 
+# 2. UML State Machine (життєвий цикл)
+
 ```mermaid
 stateDiagram-v2
     [*] --> Boot
@@ -102,12 +104,12 @@ stateDiagram-v2
     Init --> StartupListen : provisioned
 
     NotProvisioned : print NOT PROVISIONED
-    NotProvisioned : serial: PROVISION / SETWIFI
+    NotProvisioned : serial PROVISION or SETWIFI
     NotProvisioned --> StartupListen : esp_restart()
 
     StartupListen : GPS feed STARTUP_LISTEN_MS
-    StartupListen --> sensors_sample()
-    StartupListen --> Operational
+    StartupListen --> SensorsSample : sensors_sample()
+    SensorsSample --> Operational
 
     state "Operational (loop)" as Operational {
         [*] --> Idle
@@ -120,18 +122,18 @@ stateDiagram-v2
 
         PreparingRecord --> Syncing : sync_network()
         Syncing : Wi-Fi connect + claim + NTP
-        Syncing --> Syncing : retry / save to SPIFFS
+        Syncing --> Syncing : retry or save to SPIFFS
         Syncing --> Idle : disconnected, batch accepted
         Syncing --> Idle : disconnected, data kept
 
         Idle --> DeepSleep : ENABLE_DEEP_SLEEP == true
-        DeepSleep --> Operational : timer / EXT0 wakeup
     }
 
-    Operational --> ErrorHandling : sensor absent / I2C fail
+    DeepSleep --> Operational : timer or EXT0 wakeup
+    Operational --> ErrorHandling : sensor absent or I2C fail
     ErrorHandling --> Operational : retry_missing()
 
-    Operational --> [*] : fatal / nvs error
+    Operational --> [*] : fatal or nvs error
 ```
 
 Пояснення переходів:
@@ -154,10 +156,10 @@ classDiagram
         <<static config>>
         +SERVER_URL
         +NTP_SERVER
-        +WIFI_SSID / WIFI_PASS
-        +TRACKER_ID / TRACKER_PIN
-        +PIN_* / I2C_CLOCK_HZ / GPS_BAUD
-        +SEND_INTERVAL_MS / SLEEP_INTERVAL_S / ENABLE_DEEP_SLEEP
+        +WIFI_SSID, WIFI_PASS
+        +TRACKER_ID, TRACKER_PIN
+        +PIN_MAP, I2C_CLOCK_HZ, GPS_BAUD
+        +SEND_INTERVAL_MS, SLEEP_INTERVAL_S, ENABLE_DEEP_SLEEP
     }
 
     class module_health_t {
@@ -205,7 +207,7 @@ classDiagram
         +uint16 dig_T1
         +int16 dig_T2
         +int16 dig_T3
-        +uint16 dig_P1..P9
+        +uint16 dig_P1_to_P9
         +int32 t_fine
     }
 
@@ -215,7 +217,8 @@ classDiagram
         +double lat
         +double lon
         +float speed_kmph
-        +int year/month/day/hour/minute/second
+        +int year, month, day
+        +int hour, minute, second
         +char line[128]
     }
 
@@ -231,9 +234,12 @@ classDiagram
         -i2c_read_regs(port, addr, reg, buf, len)
         -i2c_write_reg(port, addr, reg, val)
         -i2c_probe(port, addr)
-        -bmp_init() / bmp_read()
-        -mpu_init() / mpu_read_motion()
-        -gps_process_line() / gps_encode()
+        -bmp_init()
+        -bmp_read()
+        -mpu_init()
+        -mpu_read_motion()
+        -gps_process_line()
+        -gps_encode()
     }
 
     class StorageManager {
@@ -262,9 +268,10 @@ classDiagram
         +sendRecord(json, diag)
         +sendBatch(array, diag)
         -wifi_connect_ssid(ssid, pass, timeout)
-        -scan_and_retry(...)
+        -scan_and_retry()
         -http_post(path, body, response)
-        -load_from_nvs() / save_to_nvs()
+        -load_from_nvs()
+        -save_to_nvs()
     }
 
     class PowerManager {
