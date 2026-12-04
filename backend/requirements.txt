@@ -1,4 +1,8 @@
 fastapi>=0.115,<1.0
+# FastAPI 0.165 викликає opentelemetry._logs.get_logger(name, version, ...),
+# а в opentelemetry-api >= 1.27 сигнатура інша -> TypeError на КОЖНОМУ запиті.
+# Тому фіксуємо сумісну версію (перевірено інтеграційними тестами).
+opentelemetry-api==1.26.0
 uvicorn[standard]>=0.30
 sqlalchemy[asyncio]>=2.0.30,<2.1
 asyncpg>=0.29

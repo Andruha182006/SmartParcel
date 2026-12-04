@@ -22,6 +22,13 @@ class InMemoryRateLimiter:
             )
         attempts.append(now)
 
+    def reset(self, key: str | None = None) -> None:
+        """Скидає лічильники (для тестів та адміністрування)."""
+        if key is None:
+            self._attempts.clear()
+        else:
+            self._attempts.pop(key, None)
+
 
 # 5 спроб на трекер за 15 хвилин
 claim_limiter = InMemoryRateLimiter(max_attempts=5, window_seconds=15 * 60)
