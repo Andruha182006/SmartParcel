@@ -30,7 +30,7 @@ IoT-система відстеження посилок: трекер на **ES
 | [`SmartParcel`](./SmartParcel) | Прошивка трекера | ESP-IDF 6.1.1, чистий C, FreeRTOS |
 | [`backend`](./backend) | REST API, БД, бізнес-логіка | FastAPI, SQLAlchemy 2.0 async, Alembic, PostgreSQL |
 | [`frontend`](./frontend) | Вебінтерфейс | HTML/CSS/Vanilla JS, Leaflet, без build-step |
-| [`docs`](./docs) | Архітектурна документація + діаграми | Mermaid |
+| [`docs`](./docs) | Архітектурна документація,тести + діаграми | Mermaid |
 | [`docs/architecture`](./docs/architecture) | C4 / UML / ERD / Sequence | Markdown + Mermaid |
 
 ---
