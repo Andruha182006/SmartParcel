@@ -1,0 +1,5 @@
+Немає зовнішніх залежностей — тільки стандартна бібліотека Python 3.10+.
+Якщо потрібен virtualenv:
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
