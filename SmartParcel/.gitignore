@@ -1,0 +1,34 @@
+# ===== SmartParcel — ESP-IDF (ESP32) .gitignore =====
+
+# --- Збірка ESP-IDF ---
+build/
+.cache/
+managed_components/
+dependencies.lock
+sdkconfig.old
+*.log
+.clangd
+cmake-build-*/
+
+# --- Espressif IDE / Eclipse ---
+.project
+.cproject
+.settings/
+*.launch
+.metadata/
+
+# --- Редактори ---
+.vscode/
+.idea/
+*.iml
+
+# --- ОС ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+$RECYCLE.BIN/
+
+# --- sdkconfig ---
+# Тримаємо в репозиторії: відтворювана збірка + target=esp32 фіксований.
+# Якщо хочете генерувати його з sdkconfig.defaults — розкоментуйте:
+# sdkconfig

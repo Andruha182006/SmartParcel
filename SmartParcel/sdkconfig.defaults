@@ -1,0 +1,21 @@
+# --- SmartParcel ESP-IDF defaults ---
+
+# Main task needs headroom for Wi-Fi + TLS handshakes
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+
+# 1 kHz tick for a 2 ms main loop (Arduino delay(2) behaviour)
+CONFIG_FREERTOS_HZ=1000
+
+# Full printf (float formatting, %f, needed by telemetry JSON)
+CONFIG_NEWLIB_NANO_FORMAT=n
+
+# Custom partition table with SPIFFS "storage" partition
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# 4 MB flash
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# HTTPS without certificate pinning (Arduino: client.setInsecure())
+CONFIG_ESP_TLS_INSECURE=y
+CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY=y

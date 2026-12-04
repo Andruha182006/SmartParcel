@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5a3a1e">
+  <title data-i18n-title="page.login.title"></title>
+  <link rel="stylesheet" href="style.css?v=30">
+</head>
+<body class="auth-page">
+
+  <main class="auth-shell">
+    <div class="lang-switch auth-lang" role="group" data-i18n-aria-label="lang.switch"></div>
+    <div class="parcel-box">
+      <span class="tape tape--top" aria-hidden="true"></span>
+      <span class="tape tape--side" aria-hidden="true"></span>
+
+      <header class="auth-head">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M8 20.5 32 8l24 12.5v25L32 58 8 45.5z" fill="#e8d3aa" stroke="#4a3119" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M8 20.5 32 33l24-12.5M32 33v25" fill="none" stroke="#4a3119" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M8 20.5 32 33v25L8 45.5z" fill="rgba(120,80,40,.10)"/>
+          <path d="M14 37h10M14 43h7" stroke="#4a3119" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+          <rect x="41" y="41" width="9" height="8" rx="1" fill="none" stroke="#ab3828" stroke-width="2"/>
+          <path d="M45.5 37.5v13M41 41l4.5-4 4.5 4" fill="none" stroke="#ab3828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="auth-title">
+          <h1>Smart Parcel</h1>
+          <p data-i18n="login.brand.subtitle"></p>
+        </div>
+        <div class="stamp"><span data-i18n="login.stamp"></span><span data-i18n="login.stamp.sub"></span></div>
+      </header>
+
+      <section class="panel auth-panel">
+        <div class="panel-head">
+          <span><b>01</b> <span data-i18n="login.panel.title"></span></span>
+          <span class="muted" data-i18n="login.panel.muted"></span>
+        </div>
+        <div class="panel-body">
+
+          <!-- Тільки клієнтський вхід -->
+          <input type="hidden" id="roleClient" value="client">
+
+          <!-- Перемикачі: Увійти / Зареєструватися (тільки для клієнта) -->
+          <div id="modeTabs" class="tabs" role="tablist">
+            <button id="tabLogin" class="tab is-active" type="button" role="tab" data-i18n="login.tab.login"></button>
+            <button id="tabRegister" class="tab" type="button" role="tab" data-i18n="login.tab.register"></button>
+          </div>
+
+          <div class="form">
+            <label class="field">
+              <span class="field-label" data-i18n="login.field.login"></span>
+              <input id="login" class="input" data-i18n-placeholder="login.placeholder.login" autocomplete="username">
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="login.field.password"></span>
+              <input id="password" type="password" class="input" placeholder="••••••••" autocomplete="current-password">
+            </label>
+            <p id="error" class="error" role="alert"></p>
+            <button id="submit" class="btn btn--primary btn--block" type="button" data-i18n="login.submit.login"></button>
+          </div>
+
+          <p id="authHint" class="hint"></p>
+        </div>
+      </section>
+
+      <footer class="auth-foot">
+        <div class="barcode">
+          <div class="barcode-bars" aria-hidden="true"></div>
+          <div class="barcode-text" data-i18n="login.barcode"></div>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script src="i18n.js?v=30"></script>
+  <script src="api.js?v=30"></script>
+  <script src="app.js?v=30"></script>
+  <script>
+    // Тільки клієнтський вхід
+    let mode = "login";
+    let role = "client";
+
+    // Якщо вже увійшли (є логін і JWT) — одразу у відповідний кабінет
+    if (AuthStore.isLoggedIn()) {
+      location.replace("dashboard.html");
+    }
+
+    function applyRole() {
+      // Тільки клієнтський вхід
+      document.getElementById("modeTabs").classList.remove("hidden");
+      document.getElementById("submit").textContent = (mode === "login" ? t("login.submit.login") : t("login.submit.register"));
+      const demoHint = (typeof DEMO_MODE !== "undefined" && DEMO_MODE)
+        ? t("login.hint.demoClient")
+        : t("login.hint.neutral");
+      document.getElementById("authHint").innerHTML = demoHint;
+      document.getElementById("error").textContent = "";
+    }
+
+    function setRole(newRole) {
+      role = newRole === "admin" ? "admin" : "client";
+      document.getElementById("login").value = "";
+      document.getElementById("password").value = "";
+      applyRole();
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.getElementById("tabLogin").className = "tab" + (mode === "login" ? " is-active" : "");
+      document.getElementById("tabRegister").className = "tab" + (mode === "register" ? " is-active" : "");
+      applyRole();
+    }
+
+    document.getElementById("tabLogin").onclick = () => setMode("login");
+    document.getElementById("tabRegister").onclick = () => setMode("register");
+
+    async function submitForm() {
+      const login = document.getElementById("login").value.trim();
+      const password = document.getElementById("password").value;
+      const errorEl = document.getElementById("error");
+
+      if (!login || !password) {
+        errorEl.textContent = t("login.error.empty");
+        return;
+      }
+      if (login.length < 3) {
+        errorEl.textContent = t("err.loginShort");
+        return;
+      }
+      if (password.length < 6) {
+        errorEl.textContent = t("err.passwordShort");
+        return;
+      }
+
+      const submitBtn = document.getElementById("submit");
+      submitBtn.disabled = true;
+      errorEl.textContent = "";
+      try {
+        let session;
+        if (mode === "register") {
+          session = await SptApi.register(login, password);
+        } else {
+          session = await SptApi.login(login, password);
+        }
+        AuthStore.setSession(session.login, "client", session.access_token);
+        location.href = "dashboard.html";
+      } catch (e) {
+        errorEl.textContent = e.message;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+    document.getElementById("submit").onclick = submitForm;
+
+    // Enter у полях — теж відправляє форму
+    ["login", "password"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", e => {
+        if (e.key === "Enter") submitForm();
+      });
+    });
+
+    applyRole();
+    const langBox = document.querySelector(".auth-lang");
+    if (langBox) langBox.innerHTML = langSwitchButtons();
+    applyTranslations();
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.lang === getLang());
+      btn.onclick = () => setLang(btn.dataset.lang);
+    });
+  </script>
+</body>
+</html>

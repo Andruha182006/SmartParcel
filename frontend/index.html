@@ -1,0 +1,16 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n-title="page.index.title"></title>
+</head>
+<body>
+  <p data-i18n-html="index.redirect"></p>
+  <script src="i18n.js?v=30"></script>
+  <script>
+    applyTranslations();
+    location.replace("login.html" + (location.hash || ""));
+  </script>
+</body>
+</html>

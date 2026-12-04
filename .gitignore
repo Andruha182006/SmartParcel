@@ -1,0 +1,70 @@
+# ===== Smart Parcel Tracker — root .gitignore =====
+
+# --- Прошивка ESP-IDF (SmartParcel/) ---
+**/build/
+SmartParcel/build/
+**/.cache/
+SmartParcel/.cache/
+SmartParcel/managed_components/
+SmartParcel/dependencies.lock
+SmartParcel/sdkconfig.old
+SmartParcel/*.log
+SmartParcel/.clangd
+SmartParcel/cmake-build-*/
+*.ninja
+*.ninja_deps
+
+# --- Backend (Python) ---
+backend/.venv/
+backend/venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+backend/*.log
+
+# --- Frontend ---
+frontend/node_modules/
+frontend/dist/
+frontend/.cache/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+
+# --- Секрети (НЕ коммитити) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!**/*.pub
+backend/.env*
+
+# --- IDE / редактори ---
+.idea/
+.vscode/
+*.iml
+*.code-workspace
+.project
+.cproject
+.settings/
+*.launch
+.metadata/
+.tern-project
+
+# --- ОС / сміття ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+$RECYCLE.BIN/
+*.tmp
+*.swp
+
+# --- Примітка: sdkconfig прошивки тримаємо в репозиторії свідомо
+# (відтворювана збірка + зафіксований target=esp32).
+# Якщо хочете генерувати його з sdkconfig.defaults — розкоментуйте:
+# SmartParcel/sdkconfig

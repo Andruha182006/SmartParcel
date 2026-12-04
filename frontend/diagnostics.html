@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5a3a1e">
+  <title data-i18n-title="page.diagnostics.title"></title>
+  <link rel="stylesheet" href="style.css?v=30">
+</head>
+<body>
+
+  <div id="header"></div>
+
+  <main class="page">
+    <p id="message" class="message"></p>
+
+    <!-- 4 картки стану модулів -->
+    <section id="cards" class="cards"></section>
+
+    <!-- Тестування пристрою -->
+    <section class="panel">
+      <div class="panel-head">
+        <span><b>04</b> <span data-i18n="diagnostics.test.title"></span></span>
+        <span class="muted" data-i18n="diagnostics.test.muted"></span>
+      </div>
+      <div class="panel-body">
+        <div class="test-actions">
+          <button data-test="ping" class="btn" type="button" data-i18n="diagnostics.test.ping"></button>
+          <button data-test="sensors" class="btn" type="button" data-i18n="diagnostics.test.sensors"></button>
+          <button data-test="simulate" class="btn btn--danger" type="button" data-i18n="diagnostics.test.simulate"></button>
+        </div>
+
+        <!-- Вікно логів -->
+        <div class="terminal">
+          <div class="terminal-bar" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <em data-i18n="diagnostics.log.title"></em>
+          </div>
+          <pre id="log" data-i18n="diagnostics.log.initial"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="i18n.js?v=30"></script>
+  <script src="api.js?v=30"></script>
+  <script src="app.js?v=30"></script>
+  <script>
+    // Підписи рівнів для чипів беремо з app.js (LEVEL_LABEL)
+
+    // Малюємо 4 картки за кодами діагностики
+    async function onParcelChange(id) {
+      const currentId = id;
+
+      if (!id) {
+        document.getElementById("message").textContent = t("diagnostics.message.add");
+        document.getElementById("cards").innerHTML = "";
+        return;
+      }
+
+      document.getElementById("message").textContent = "";
+
+      let diag;
+      try {
+        diag = await getDiagnostics(id);
+      } catch (e) {
+        if (currentId !== getActiveId()) return;
+        document.getElementById("cards").innerHTML = "";
+        document.getElementById("message").textContent = t("diagnostics.message.error") + " " + e.message;
+        return;
+      }
+
+      if (currentId !== getActiveId()) return;
+
+      document.getElementById("cards").innerHTML = Object.keys(DIAG_INFO).map(key => {
+        const info = DIAG_INFO[key];
+        const code = diag[key];
+        const known = info.codes[code] || ["err", "diag.unknown"];
+        const level = known[0];
+        return `<article class="module module--${level}">
+          <div class="module-top">
+            <span class="module-name">${escapeHtml(info.title)}</span>
+            <span class="chip chip--${level}">${escapeHtml(LEVEL_LABEL[level])}</span>
+          </div>
+          <div class="module-role">${escapeHtml(t(info.sub))}</div>
+          <p class="module-msg">${escapeHtml(t(known[1]))}</p>
+          <div class="module-meta">${t("diag.code")} ${escapeHtml(code)}</div>
+        </article>`;
+      }).join("");
+      applyTranslations();
+    }
+
+    // Додаємо рядок у вікно логів
+    function writeLog(text) {
+      const log = document.getElementById("log");
+      log.textContent += "\n[" + new Date().toLocaleTimeString(localeCode()) + "] " + text;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // Кнопки тестування
+    document.querySelectorAll("[data-test]").forEach(btn => {
+      btn.onclick = async () => {
+        const id = getActiveId();
+        if (!id) { writeLog(t("diagnostics.log.noParcel")); return; }
+        writeLog(t("diagnostics.log.start") + " (" + btn.textContent + ")...");
+        try {
+          const lines = await runTest(id, btn.dataset.test);
+          lines.forEach(writeLog);
+          await refreshDeviceState(true);
+        } catch (e) {
+          writeLog(t("diagnostics.log.error") + " " + e.message);
+        }
+      };
+    });
+
+    initPage("diagnostics.html");
+  </script>
+</body>
+</html>

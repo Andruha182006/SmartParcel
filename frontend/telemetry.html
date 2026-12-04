@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5a3a1e">
+  <title data-i18n-title="page.telemetry.title"></title>
+  <link rel="stylesheet" href="style.css?v=30">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+</head>
+<body>
+
+  <div id="header"></div>
+
+  <main class="page">
+    <p id="message" class="message"></p>
+
+    <!-- Картки з останніми показниками -->
+    <section id="cards" class="metrics"></section>
+
+    <!-- Графіки -->
+    <div class="chart-grid">
+      <section class="panel">
+        <div class="panel-head">
+          <span><b>02</b> <span data-i18n="telemetry.env.title"></span></span>
+          <span class="muted" data-i18n="telemetry.env.label"></span>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box"><canvas id="chartEnv"></canvas></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <span><b>03</b> <span data-i18n="telemetry.accel.title"></span></span>
+          <span class="muted" data-i18n="telemetry.imu.unit"></span>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box"><canvas id="chartAccel"></canvas></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Таблиця всіх записів -->
+    <section class="panel">
+      <div class="panel-head">
+        <span><b>04</b> <span data-i18n="telemetry.table.title"></span></span>
+        <span class="muted" id="rowCount"></span>
+      </div>
+      <div class="panel-body table-wrap">
+        <table class="manifest">
+          <thead>
+            <tr>
+              <th data-i18n="telemetry.table.date"></th><th data-i18n="telemetry.table.time"></th><th data-i18n="telemetry.table.coords"></th>
+              <th data-i18n="telemetry.table.speed"></th><th data-i18n="telemetry.table.shock"></th><th>°C</th><th>hPa</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="i18n.js?v=30"></script>
+  <script src="api.js?v=30"></script>
+  <script src="app.js?v=30"></script>
+  <script>
+    // Спільні кольори графіків у крафт-палітрі
+    const C_INK = "#6b5238";
+    const C_FAINT = "#8a7358";
+    const C_GRID = "rgba(90,58,28,.16)";
+    const C_RED = "#ab3828";
+    const C_GREEN = "#3f6a3a";
+    const C_BROWN = "#7a4e28";
+
+    Chart.defaults.color = C_INK;
+    Chart.defaults.font.family = "'Segoe UI', Roboto, Arial, sans-serif";
+    Chart.defaults.font.size = 11;
+
+    let chartEnv = null;   // зберігаємо графіки, щоб знищити перед перемальовуванням
+    let chartAccel = null;
+
+    // Одна картка з показником
+    function card(title, value) {
+      return `<div class="metric">
+        <div class="metric-k">${title}</div>
+        <div class="metric-v">${value}</div>
+      </div>`;
+    }
+
+    // Спільні налаштування осей
+    const axis = (title, position) => ({
+      position: position || "left",
+      grid: { color: C_GRID },
+      border: { color: "rgba(90,58,28,.35)" },
+      ticks: { color: C_FAINT, maxRotation: 0, maxTicksLimit: 5 },
+      title: { display: true, text: title, color: C_FAINT }
+    });
+
+    // Очищення застарілого стану екрана (картки, таблиця, графіки)
+    function clearView() {
+      document.getElementById("cards").innerHTML = "";
+      document.getElementById("rows").innerHTML = "";
+      document.getElementById("rowCount").textContent = "";
+      if (chartEnv) { chartEnv.destroy(); chartEnv = null; }
+      if (chartAccel) { chartAccel.destroy(); chartAccel = null; }
+    }
+
+    // Спільні налаштування графіків (шкала x, легенда, взаємодія)
+    function commonOptions() {
+      return {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: C_INK, boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: "rectRounded" } } },
+        scales: {
+          x: { grid: { color: C_GRID }, border: { color: "rgba(90,58,28,.35)" }, ticks: { color: C_FAINT, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } }
+        }
+      };
+    }
+
+    async function onParcelChange(id) {
+      const currentId = id;
+
+      if (!id) {
+        clearView();
+        document.getElementById("message").textContent = t("telemetry.message.add");
+        return;
+      }
+
+      document.getElementById("message").textContent = "";
+
+      let records;
+      try {
+        records = await getRecords(id);
+      } catch (e) {
+        if (currentId !== getActiveId()) return;
+        clearView();
+        document.getElementById("message").textContent = t("telemetry.message.error") + " " + e.message;
+        return;
+      }
+
+      if (currentId !== getActiveId()) return;
+      updateDeviceState(records);
+
+      if (!records.length) {
+        clearView();
+        document.getElementById("message").textContent = t("telemetry.message.noRecords");
+        return;
+      }
+
+      if (currentId !== getActiveId()) return;
+
+      const last = records[records.length - 1];
+
+      // Картки з останнім записом
+      document.getElementById("cards").innerHTML =
+        card(t("telemetry.card.coords"), escapeHtml(fmtCoord(last.lat) + ", " + fmtCoord(last.lng))) +
+        card(t("telemetry.card.speed"), escapeHtml(fmtNum(last.speed, t("telemetry.table.speed")))) +
+        card(t("telemetry.card.shock"), escapeHtml(fmtNum(last.accel, t("unit.ms2")) + (last.shock ? " " + t("telemetry.card.shock.hit") : ""))) +
+        card(t("telemetry.card.tilt"), escapeHtml(fmtNum(last.pitch, "°") + " / " + fmtNum(last.roll, "°"))) +
+        card(t("telemetry.card.temp"), escapeHtml(fmtNum(last.temp, "°C"))) +
+        card(t("telemetry.card.pressure"), escapeHtml(fmtNum(last.pressure, "hPa"))) +
+        card(t("telemetry.card.time"), escapeHtml(timeUTC(last.time))) +
+        card(t("telemetry.card.date"), escapeHtml(dateUTC(last.time))) +
+        card(t("telemetry.card.boots"), escapeHtml(last.boot_count));
+
+      const labels = records.map(r => timeUTC(r.time).slice(0, 5));
+
+      if (currentId !== getActiveId()) return;
+
+      const envDatasets = [
+        {
+          label: t("telemetry.chart.env.title.temp"), data: records.map(r => r.temp),
+          borderColor: C_RED, backgroundColor: "rgba(171,56,40,.12)",
+          fill: true, tension: .35, pointRadius: 2,
+          pointBackgroundColor: C_RED, yAxisID: "y"
+        },
+        {
+          label: t("telemetry.chart.env.title.pressure"), data: records.map(r => r.pressure),
+          borderColor: C_GREEN, backgroundColor: "rgba(63,106,58,.10)",
+          fill: true, tension: .35, pointRadius: 2,
+          pointBackgroundColor: C_GREEN, yAxisID: "y1"
+        }
+      ];
+
+      const envOptions = commonOptions();
+      envOptions.scales.y = axis("°C", "left");
+      envOptions.scales.y1 = { position: "right", grid: { drawOnChartArea: false }, border: { color: "rgba(90,58,28,.35)" }, ticks: { color: C_FAINT, maxTicksLimit: 5 }, title: { display: true, text: "hPa", color: C_FAINT } };
+
+      if (currentId !== getActiveId()) return;
+      if (chartEnv) chartEnv.destroy();
+      chartEnv = new Chart(document.getElementById("chartEnv"), {
+        type: "line",
+        data: { labels: labels, datasets: envDatasets },
+        options: envOptions
+      });
+
+      const accelOptions = commonOptions();
+      accelOptions.scales.y = axis(t("unit.ms2"), "left");
+
+      if (currentId !== getActiveId()) return;
+      if (chartAccel) chartAccel.destroy();
+      chartAccel = new Chart(document.getElementById("chartAccel"), {
+        type: "line",
+        data: { labels: labels, datasets: [
+          {
+            label: t("telemetry.chart.accel.title"), data: records.map(r => r.accel),
+            borderColor: C_BROWN, backgroundColor: "rgba(122,78,40,.12)",
+            fill: true, tension: .3, pointRadius: 2,
+            pointBackgroundColor: C_BROWN
+          },
+          {
+            label: t("telemetry.chart.shockLimit") + " (" + SHOCK_LIMIT + " " + t("unit.ms2") + ")",
+            data: records.map(() => SHOCK_LIMIT),
+            borderColor: C_RED, borderDash: [6, 4], pointRadius: 0, borderWidth: 2
+          }
+        ]},
+        options: accelOptions
+      });
+
+      // Таблиця: нові записи зверху
+      document.getElementById("rowCount").textContent = t("telemetry.records.count") + " " + records.length;
+      applyTranslations();
+      document.getElementById("rows").innerHTML = records.slice().reverse().map(r => `
+        <tr class="${r.shock ? "row-shock" : ""}">
+          <td>${escapeHtml(dateUTC(r.time))}</td><td>${escapeHtml(timeUTC(r.time))}</td>
+          <td>${escapeHtml(fmtCoord(r.lat))}, ${escapeHtml(fmtCoord(r.lng))}</td><td>${escapeHtml(fmtNum(r.speed))}</td>
+          <td>${escapeHtml(fmtNum(r.accel))}</td><td>${escapeHtml(fmtNum(r.temp))}</td><td>${escapeHtml(fmtNum(r.pressure))}</td>
+        </tr>`).join("");
+      applyTranslations();
+    }
+
+    applyTranslations();
+
+    initPage("telemetry.html");
+  </script>
+</body>
+</html>
