@@ -1,7 +1,7 @@
 # 03 — Архітектура прошивки ESP32
 
-> ESP-IDF 6.1.1, pure C (Arduino core не використовується).
-> Містить layered-архітектуру, UML state machine та module (class) diagram.
+> ESP-IDF 6.1.1, pure C .
+> Містить layered-архітектуру, UML state machine та module diagram.
 
 ---
 
