@@ -1,24 +1,24 @@
 # Frontend — Smart Parcel Tracker
 
-Браузерний інтерфейс системи: static site без build-step (чистий HTML/CSS/JS).
+Browser interface for the system: a static site with no build step (pure HTML/CSS/JS).
 
-## Файли
+## Files
 
-| Файл | Призначення |
+| File | Purpose |
 |---|---|
-| `index.html` | редірект на `login.html` |
-| `login.html` | вхід / реєстрація користувача |
-| `dashboard.html` | список посилок, карта, адмін-моніторинг |
-| `telemetry.html` | графіки телеметрії |
-| `diagnostics.html` | діагностика модулів трекера |
-| `api.js` | REST-клієнт: `SptApi`, `AuthStore`, `ApiError`, мапінг помилок |
-| `app.js` | спільний UI-JS: кеш посилок/записів, рендер маршруту, Leaflet |
-| `i18n.js` | переклади (`t()`, `applyTranslations()`) |
-| `style.css` | єдина тема |
+| `index.html` | Redirects to `login.html` |
+| `login.html` | User login / registration |
+| `dashboard.html` | Parcel list, map, and administrator monitoring |
+| `telemetry.html` | Telemetry charts |
+| `diagnostics.html` | Tracker module diagnostics |
+| `api.js` | REST client: `SptApi`, `AuthStore`, `ApiError`, error mapping |
+| `app.js` | Shared UI logic: parcel/record caching, route rendering, Leaflet integration |
+| `i18n.js` | Translations (`t()`, `applyTranslations()`) |
+| `style.css` | Unified theme stylesheet |
 
-## Запуск
+## Running
 
-**Варіант 1 — через бекенд (рекомендовано).** FastAPI монтує цю папку як static:
+**Option 1 — via Backend (recommended).** FastAPI mounts this directory as static files:
 
 ```powershell
 cd ..\backend
@@ -26,27 +26,27 @@ docker compose up --build
 # http://localhost:8000/login.html
 ```
 
-**Варіант 2 — окремий сервер для розробки:**
+**Option 2 — standalone development server:**
 
 ```powershell
-npx serve .                 # або Live Server у VS Code (порт 5500)
+npx serve .                 # or Live Server in VS Code (port 5500)
 ```
 
-Потім у `api.js` задайте адресу бекенду **перед** підключенням файлу:
+Then set the backend URL **before** importing `api.js`:
 
 ```html
 <script>window.SPT_API_URL = "http://localhost:8000";</script>
 <script src="api.js?v=30"></script>
 ```
 
-## Авторизація
+## Authentication
 
-- JWT зберігається в `localStorage` (`spt_token`).
-- Роль (`client`/`admin`) приходить з бекенду, усі перевірки прав — на сервері.
-- 401 з помилками токена автоматично чистить сесію і повертає на `login.html`.
+- JWT is stored in `localStorage` (`spt_token`).
+- The user role (`client`/`admin`) is provided by the backend; all permission checks are enforced server-side.
+- A `401` response with token errors automatically clears the session and redirects to `login.html`.
 
-## Нотатки
+## Notes
 
-- Жодних залежностей і `package.json` — все працює з CDN/браузера.
-- Мапа використовує Leaflet (підключається у `dashboard.html`).
-- Щоб не ламати кеш при змінах — додавайте `?v=N` до `<script src="...">`.
+- Zero external dependencies or `package.json` — everything runs directly in the browser or via CDN.
+- The map uses Leaflet (imported in `dashboard.html`).
+- To bust browser cache when making changes, increment `?v=N` in `<script src="...">`.
