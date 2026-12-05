@@ -1,57 +1,33 @@
-# SmartParcel — ESP-IDF (pure C) firmware
+# SmartParcel — ESP-IDF (Pure C) Firmware
 
-Прошивка трекера посилок для ESP32 на **чистому C** під **ESP-IDF**
-(Перевірено на 6.1.1, Espressif IDE). Це порт прототипу, який спочатку був
-написаний на Arduino/C++; сусідні компоненти системи: `../backend`,
-`../frontend`, `../docs`.
+Parcel tracker firmware for ESP32 written in **pure C** using **ESP-IDF** (tested on v6.1.1, Espressif IDE).sibling system components: `../backend`, `../frontend`, `../docs`.
 
-## Що замінено
+## Structure
 
-| Було (Arduino / C++) | Стало (ESP-IDF / C) |
-|---|---|
-| `Arduino.h`, `Serial`, `delay`, `millis` | `printf`, `vTaskDelay`, `esp_timer` |
-| класи `SensorsManager`, `StorageManager`, `PowerManager`, `BackendClient` | C-структури + функції у `sensors.c`, `storage.c`, `power.c`, `backend_client.c` |
-| `Adafruit_BMP280` | власний мінімальний драйвер BMP280 (`driver/i2c`) |
-| `TinyGPS++` | власний NMEA-парсер (RMC/GGA) (`driver/uart`) |
-| `Wire` / `TwoWire` | `driver/i2c` (дві незалежні шини) |
-| `SPIFFS.h`, `File`, `String` | `esp_spiffs.h` + POSIX `fopen/fread/fwrite/rename/remove` |
-| `WiFi.h` | `esp_wifi` + `esp_event` + `esp_netif` |
-| `HTTPClient` + `WiFiClientSecure` | `esp_http_client` (TLS без перевірки сертифіката) |
-| `Preferences` | `nvs_flash` / `nvs` |
-| `configTime` | `esp_netif_sntp` |
-| `esp_deep_sleep_start` | без змін (`esp_sleep`) |
-| `struct` з методами | `typedef struct` + окремі функції |
-
-## Структура
-
-```
+```text
 SmartParcel/
 ├── CMakeLists.txt
 ├── partitions.csv          # NVS + factory 2 MB + SPIFFS "storage" 1 MB
 ├── sdkconfig.defaults
 └── main/
     ├── CMakeLists.txt
-    ├── config.h            # піни, таймери, помилки, Wi-Fi/трекер
-    ├── telemetry.h/.c      # health/telemetry + JSON-серіалізація
+    ├── config.h            # pins, timers, error codes, Wi-Fi/tracker defaults
+    ├── telemetry.h/.c      # health/telemetry + JSON serialization
     ├── sensors.h/.c        # BMP280, MPU6050, GPS/NMEA
-    ├── storage.h/.c        # SPIFFS JSONL-журнал + FIFO
+    ├── storage.h/.c        # SPIFFS JSONL log + FIFO
     ├── power.h/.c          # boot count, seq, deep sleep
     ├── backend_client.h/.c # NVS, Wi-Fi, NTP, HTTP, claim/batch
     └── main.c              # app_main: setup + loop
 ```
 
-## Вимоги
+## Requirements
 
-- ESP-IDF **5.x або 6.0/6.1** (збірка перевірена на **6.1.1**). У 6.x
-  legacy-драйвер I2C `driver/i2c.h` ще присутній, але позначений EOL; у 7.x
-  його приберуть.
-- У 6.x заголовки `driver/gpio.h` і `driver/uart.h` винесені в окремі
-  компоненти `esp_driver_gpio` / `esp_driver_uart` — вони вже додані в
-  `main/CMakeLists.txt`.
-- Espressif IDE або `idf.py`.
-- Плата ESP32 з 4 MB flash (за потреби змініть `partitions.csv`).
+- ESP-IDF **5.x or 6.0/6.1** (build verified on **6.1.1**). In 6.x, the legacy I2C driver `driver/i2c.h` is still available with an EOL warning; it will be removed in 7.x.
+- In 6.x, `driver/gpio.h` and `driver/uart.h` headers are separated into `esp_driver_gpio` / `esp_driver_uart` components — these are already included in `main/CMakeLists.txt`.
+- Espressif IDE or `idf.py`.
+- ESP32 board with 4 MB flash (adjust `partitions.csv` if needed).
 
-## Збірка
+## Building & Flashing
 
 ```bash
 cd SmartParcel
@@ -60,30 +36,25 @@ idf.py build
 idf.py -p COMx flash monitor
 ```
 
-В Espressif IDE: **File → Import → Existing IDF Project** і виберіть
-`SmartParcel` (корені прошивки, не `main`).
+In Espressif IDE: **File → Import → Existing IDF Project** and select `SmartParcel` (the firmware root folder, not `main`).
 
-> Важливо: `sdkconfig.defaults` застосовується лише до чистого білда.
-> Якщо вже є `sdkconfig`, видаліть його (або виставте параметри вручну) і
-> перезберіть проєкт.
+> Important: `sdkconfig.defaults` is only applied during a clean build. If an `sdkconfig` file already exists, delete it (or configure the options manually) and rebuild the project.
 
-## Налаштування
+## Configuration
 
-Піни, таймери, Wi-Fi та трекер задаються у `main/config.h` (аналог старого
-`Config.h`). Пріоритет має NVS: якщо там уже є `tracker_id`/`pin`/Wi-Fi,
-використовуються вони.
+Pins, timers, Wi-Fi, and tracker defaults are defined in `main/config.h` (equivalent to the legacy `Config.h`). NVS takes priority: if `tracker_id`/`pin`/Wi-Fi credentials are already saved there, they will be used instead.
 
-### Серійні команди (115200 8N1)
+### Serial Commands (115200 8N1)
 
-```
-PROVISION <TRACKER_ID> <PIN>   # зберегти tracker_id і PIN, перезавантажити
-SETWIFI <SSID> <PASSWORD>      # зберегти Wi-Fi, перезавантажити
-STATUS                         # стан provisioning / токена / Wi-Fi
-CLEAR                          # очистити NVS + журнал, перезавантажити
-CLEARLOG                       # очистити журнал SPIFFS
+```text
+PROVISION <TRACKER_ID> <PIN>   # save tracker_id and PIN, then reboot
+SETWIFI <SSID> <PASSWORD>      # save Wi-Fi credentials, then reboot
+STATUS                         # show provisioning / token / Wi-Fi status
+CLEAR                          # wipe NVS + log file, then reboot
+CLEARLOG                       # clear SPIFFS log file
 ```
 
-## Розділи flash
+## Flash Partitions
 
 `partitions.csv` (4 MB):
 
@@ -94,43 +65,33 @@ CLEARLOG                       # очистити журнал SPIFFS
 | factory | app | factory | 0x10000 | 0x200000 |
 | storage | data | spiffs | 0x210000 | 0x100000 |
 
-Журнал `telemetry.jsonl` лежить у розділі `storage`
-(`/spiffs/telemetry.jsonl`).
+The `telemetry.jsonl` log is stored in the `storage` partition (`/spiffs/telemetry.jsonl`).
 
 ## TLS / HTTPS
 
-Оригінальний код викликав `client.setInsecure()`. Тут те саме вмикається
-прапорцями в `sdkconfig.defaults`:
+The original code called `client.setInsecure()`. The same behavior is enabled via flags in `sdkconfig.defaults`:
 
-```
+```ini
 CONFIG_ESP_TLS_INSECURE=y
 CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY=y
 ```
 
-Якщо потрібна нормальна перевірка сертифіката — приберіть ці прапорці та
-додайте `esp_crt_bundle_attach` у `http_post()` (`backend_client.c`).
+For proper certificate verification in production, remove these flags and attach `esp_crt_bundle_attach` inside `http_post()` (`backend_client.c`).
 
-## Поведінка
+## Behavior
 
-Збережено логіку оригіналу:
+Retains the original firmware logic:
 
-- стартовий звіт про здоров'я модулів;
-- періодичний запис телеметрії кожні `SEND_INTERVAL_MS` (60 с);
-- офлайн-режим: дані пишуться в SPIFFS, синхронізація — коли є мережа;
-- claim токена через `/device/claim`, відправка на `/device/records`;
-- діагностика `{"bmp":..,"mpu":..,"gps":..,"spiffs":..}`;
-- deep sleep вимкнено (`ENABLE_DEEP_SLEEP 0`), як і було;
-- формат JSON-записів не змінився (сумісний з бекендом).
+- startup module health report;
+- periodic telemetry recording every `SEND_INTERVAL_MS` (60 s);
+- offline mode: records are buffered in SPIFFS and synced when network connectivity is available;
+- token claiming via `/device/claim` and batch uploading to `/device/records`;
+- diagnostics payload `{"bmp":..,"mpu":..,"gps":..,"spiffs":..}`;
+- deep sleep disabled by default (`ENABLE_DEEP_SLEEP 0`), matching the original prototype;
+- JSON payload format remains unchanged (fully compatible with the backend).
 
-## Примітки
+## Notes
 
-- Використовується legacy-драйвер I2C ESP-IDF (`driver/i2c.h`). У 6.1.1
-  він ще працює (з попередженням EOL), але в ESP-IDF 7.x його приберуть,
-  тому на майбутнє варто перейти на `driver/i2c_master.h`.
-- Під час `sync_network()` головний цикл блокується (Wi-Fi/HTTP), тому GPS
-  може втратити частину NMEA-даних — так само, як в оригіналі; RX-буфер UART
-  збільшено до 1024 байт.
-- Успадкована від оригіналу особливість: після успішної відправки пачки
-  (до 20 записів) журнал очищується повністю. Якщо потрібна гарантія
-  збереження при довгому офлайні, це місце варто доопрацювати (видаляти
-  лише відправлені рядки).
+- Uses the legacy ESP-IDF I2C driver (`driver/i2c.h`). It still compiles on 6.1.1 (with an EOL warning) but will be removed in ESP-IDF 7.x, so migrating to `driver/i2c_master.h` is recommended for future updates.
+- During `sync_network()`, the main loop blocks (Wi-Fi/HTTP), so GPS may drop incoming NMEA sentences — matching the original behavior; UART RX buffer size has been increased to 1024 bytes.
+- Inherited behavior from the prototype: after a successful batch upload (up to 20 records), the entire log file is cleared. For guaranteed data retention during prolonged offline periods, consider updating this logic to remove only acknowledged lines.
