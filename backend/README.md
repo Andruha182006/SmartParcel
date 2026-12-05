@@ -1,35 +1,35 @@
-# Smart Parcel Tracker — backend
+# Smart Parcel Tracker — Backend
 
 FastAPI · SQLAlchemy 2.0 (async, asyncpg) · Alembic · PostgreSQL
 
-## Архітектура (шари)
+## Architecture (Layers)
 
-```
+```text
 HTTP ─► api/routers ─► services ─► repositories ─► models ─► PostgreSQL
             │              │
          api/deps       schemas (Pydantic)      core: config, security, exceptions
 ```
 
-| Шар | Відповідальність |
+| Layer | Responsibility |
 |---|---|
-| `app/api` | Роутери й залежності (JWT, ролі, збірка сервісів). Жодної бізнес-логіки. |
-| `app/services` | Бізнес-правила: прив'язка за PIN, права доступу, ingest телеметрії, тривоги. Не знають про HTTP. |
-| `app/repositories` | Єдине місце з SQL-запитами (`select`, `insert ... on conflict`, `DISTINCT ON`). |
-| `app/models` | ORM-моделі: `users`, `trackers`, `records`, `tracker_diagnostics`, `alert_settings`. |
-| `app/schemas` | Pydantic-схеми запитів/відповідей і валідація. |
-| `app/core`, `app/db` | Налаштування, хешування/JWT, винятки, engine і сесія. |
+| `app/api` | Routers and dependencies (JWT, roles, service assembly). Contains zero business logic. |
+| `app/services` | Business rules: PIN binding, access permissions, telemetry ingestion, alerts. Agnostic of HTTP. |
+| `app/repositories` | The single place containing SQL queries (`select`, `insert ... on conflict`, `DISTINCT ON`). |
+| `app/models` | ORM models: `users`, `trackers`, `records`, `tracker_diagnostics`, `alert_settings`. |
+| `app/schemas` | Pydantic request/response schemas and validation. |
+| `app/core`, `app/db` | Configuration, password/token hashing & JWT, exceptions, database engine, and session management. |
 
-Транзакція — одна на запит (`get_session`): commit при успіху, rollback при будь-якій помилці.
+One transaction per request (`get_session`): commits on success, rolls back on any error.
 
-## Запуск
+## Running the Application
 
 ```bash
-cp .env.example .env          # задайте JWT_SECRET і ADMIN_PASSWORD
-docker compose up --build     # Postgres + міграції + API на :8000
-# Swagger: http://localhost:8000/docs
+cp .env.example .env          # set JWT_SECRET and ADMIN_PASSWORD
+docker compose up --build     # Postgres + migrations + API on :8000
+# Swagger UI: http://localhost:8000/docs
 ```
 
-Локально без Docker:
+Locally without Docker:
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -37,47 +37,47 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Нова міграція після зміни моделей: `alembic revision --autogenerate -m "опис"`.
+Generate a new migration after modifying models: `alembic revision --autogenerate -m "description"`.
 
-## Ендпоінти
+## Endpoints
 
-| Метод і шлях | Хто | Що робить |
+| Method & Path | Access | Description |
 |---|---|---|
-| `POST /auth/register`, `/auth/login` | всі | `{login,password}` → `{login, role, access_token}` |
-| `POST /auth/admin` | адмін | вхід адміністратора |
-| `GET /parcels` | клієнт/адмін | мої посилки (адмін — усі трекери) |
-| `POST /parcels` | клієнт | прив'язка `{tracker_id, pin, name}` |
-| `DELETE /parcels/{id}` | власник/адмін | відв'язування (скидає тривоги) |
-| `GET /parcels/{id}/records?limit=` | власник/адмін | записи, від старого до нового |
-| `GET /parcels/{id}/diagnostics` | власник/адмін | `{bmp,mpu,gps,spiffs}` |
-| `POST /parcels/{id}/test` | власник/адмін | `{type: ping｜sensors｜simulate}` → `{log:[...]}` |
-| `GET/PUT /parcels/{id}/alerts` | власник/адмін | налаштування тривог (camelCase) |
-| `GET/POST /admin/trackers`, `DELETE /admin/trackers/{id}` | адмін | реєстр трекерів |
-| `POST /admin/trackers/{id}/unbind` | адмін | примусове відв'язування |
-| `POST /admin/trackers/{id}/device-token` | адмін | новий токен для прошивки |
-| `GET /admin/overview` | адмін | зведення одним запитом (замість N+1 у `getAdminOverview`) |
-| `POST /device/records` | пристрій | ingest; заголовки `X-Tracker-Id`, `X-Device-Token` |
+| `POST /auth/register`, `/auth/login` | Public | `{login,password}` → `{login, role, access_token}` |
+| `POST /auth/admin` | Admin | Administrator login |
+| `GET /parcels` | Client/Admin | List user's parcels (admin sees all trackers) |
+| `POST /parcels` | Client | Bind a tracker `{tracker_id, pin, name}` |
+| `DELETE /parcels/{id}` | Owner/Admin | Unbind a tracker (resets alert settings) |
+| `GET /parcels/{id}/records?limit=` | Owner/Admin | Telemetry records, ordered oldest to newest |
+| `GET /parcels/{id}/diagnostics` | Owner/Admin | `{bmp,mpu,gps,spiffs}` |
+| `POST /parcels/{id}/test` | Owner/Admin | `{type: ping｜sensors｜simulate}` → `{log:[...]}` |
+| `GET/PUT /parcels/{id}/alerts` | Owner/Admin | Alert threshold settings (camelCase) |
+| `GET/POST /admin/trackers`, `DELETE /admin/trackers/{id}` | Admin | Tracker registry management |
+| `POST /admin/trackers/{id}/unbind` | Admin | Force unbind a tracker |
+| `POST /admin/trackers/{id}/device-token` | Admin | Generate a new firmware device token |
+| `GET /admin/overview` | Admin | System summary in a single query (replaces N+1 in `getAdminOverview`) |
+| `POST /device/records` | Device | Telemetry ingestion; headers `X-Tracker-Id`, `X-Device-Token` |
 
-Приклад тіла для ESP32:
+Example payload from ESP32:
 ```json
 {"records":[{"time":"2026-11-13T10:00:00Z","lat":50.45,"lng":30.52,"speed":40,
              "shock":false,"accel":9.9,"pitch":1.2,"roll":0.4,
              "temp":21.5,"pressure":1013.2,"boot_count":3}],
  "diagnostics":{"bmp":0,"mpu":0,"gps":301,"spiffs":0}}
 ```
-Повторна відправка того ж `time` ігнорується (ідемпотентність). `device_token` показується адміністратору один раз при створенні трекера; у БД лежить лише SHA-256.
+Resending a record with the same `time` is ignored (idempotency). The `device_token` is displayed to the administrator once upon tracker creation; only its SHA-256 hash is stored in the database.
 
-## Рішення, які варто знати
+## Key Architectural Decisions
 
-- **Історія при зміні власника.** Клієнт бачить записи лише з моменту прив'язки (`bound_at`); адмін — усі. Щоб новий власник не бачив маршрут попереднього.
-- **PIN** зберігається відкрито, бо адміністратор має його бачити й передавати клієнту. Це одноразовий код прив'язки, а не пароль.
-- **Чужий трекер → 404**, а не 403, щоб не розкривати існування ID. Хибний PIN і неіснуючий ID дають однакову 401.
-- **Логіни нормалізуються до нижнього регістру** (`Ivan` = `ivan`). Фронтенд має брати `login` з відповіді.
-- `ENABLE_SIMULATION=false` за замовчуванням — кнопка «симулювати удар» у продакшені вимкнена (403).
-- Коди діагностики 301 і 402 вважаються попередженнями, решта ненульових — помилками (див. `WARN_CODES` у `services/telemetry.py`).
+- **History isolation on ownership change.** Clients only see records created after binding (`bound_at`), whereas admins see all records. This prevents a new owner from viewing the previous owner's route.
+- **PIN storage.** Stored in plaintext so the administrator can view and share it with the client. It serves as a one-time binding code rather than a password.
+- **Unauthorized tracker access → 404** instead of `403`, to avoid leaking valid tracker IDs. Invalid PINs and non-existent IDs both return `401`.
+- **Logins are normalized to lowercase** (`Ivan` = `ivan`). The frontend should use the `login` value returned in the response.
+- `ENABLE_SIMULATION=false` by default — the "simulate shock" button is disabled in production (`403`).
+- Diagnostic codes `301` and `402` are treated as warnings, while all other non-zero codes are treated as errors (see `WARN_CODES` in `services/telemetry.py`).
 
-## Що ще варто додати перед продакшеном
+## Recommended Before Production
 
-- Rate-limit на `/auth/*` і `POST /parcels` (4-значний PIN перебирається за 10 000 спроб) — напр. `slowapi` або на рівні nginx.
-- Політика зберігання/партиціонування `records` (при інтервалі 5 хв це ~288 рядків на трекер на добу).
-- Автотести (pytest + httpx.AsyncClient) і CI.
+- Rate limiting on `/auth/*` and `POST /parcels` (a 4-digit PIN can be brute-forced in 10,000 attempts) — e.g., via `slowapi` or at the nginx layer.
+- Retention/partitioning policy for `records` (at a 5-minute interval, this generates ~288 rows per tracker per day).
+- Automated tests (`pytest` + `httpx.AsyncClient`) and CI pipeline.
