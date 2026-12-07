@@ -1,36 +1,36 @@
-# End-to-End тестування — Smart Parcel Tracker
+# End-to-End Testing — Smart Parcel Tracker
 
-Скрипт `device_simulator.py` імітує ESP32 проти реального бекенду:
-claim токена → прив'язка до клієнта → відправка маршруту по Львову → удар → верифікація через API.
+The `device_simulator.py` script emulates an ESP32 device against the real backend:
+token claim → client binding → sending a route across Lviv → shock event → API verification.
 
-Тільки стандартна бібліотека Python — ніяких залежностей.
+Uses only the Python standard library — zero external dependencies required.
 
 ---
 
-## 1. Підняти систему
+## 1. Start the System
 
 ```powershell
 cd C:\Users\Admin\Desktop\SmartParcel
 
-# PostgreSQL + API (backend слухає :8001 за docker-compose, мапуємо на :8000)
+# PostgreSQL + API (backend listens on :8001 in docker-compose, mapped to :8000)
 docker compose -f backend\docker-compose.yml up --build -d
 ```
 
-Трекер має існувати в реєстрі. Через API (потрібен адмін — див. відому проблему з `/auth/admin`):
+The tracker must exist in the registry. Via API (requires an admin token — see known issue with `/auth/admin`):
 
 ```powershell
 curl.exe -sS -X POST http://localhost:8000/admin/trackers ^
-  -H "Content-Type: application/json" -H "Authorization: Bearer <JWT-адміна>" ^
+  -H "Content-Type: application/json" -H "Authorization: Bearer <ADMIN_JWT>" ^
   -d "{\"id\":\"PARCEL-001\",\"pin\":\"1234\"}"
 ```
 
-або напряму в БД:
+or directly in the database:
 
 ```sql
 INSERT INTO trackers (id, pin, created_at) VALUES ('PARCEL-001', '1234', now());
 ```
 
-## 2. Запустити симулятор
+## 2. Run the Simulator
 
 ```powershell
 python e2e\device_simulator.py `
@@ -39,50 +39,50 @@ python e2e\device_simulator.py `
   --records 6 --bind
 ```
 
-Очікуваний вивід:
+Expected output:
 
 ```text
 [SIM] POST /device/claim -> 201
 [SIM] device_token = mKG6kbr0h0qf...
-[SIM] POST /parcels -> 201 {'id': 'PARCEL-001', 'name': 'E2E посилка'}
+[SIM] POST /parcels -> 201 {'id': 'PARCEL-001', 'name': 'E2E parcel'}
 [SIM] POST /device/records -> 201  {'accepted': 6, 'duplicates': 0}
-[SIM] repeat ingest -> 201  {'accepted': 0, 'duplicates': 6}  (очікуємо accepted=0, duplicates=6)
-[SIM] GET /parcels/PARCEL-001/records -> 200 (6 записів)
+[SIM] repeat ingest -> 201  {'accepted': 0, 'duplicates': 6}  (expected accepted=0, duplicates=6)
+[SIM] GET /parcels/PARCEL-001/records -> 200 (6 records)
 [SIM] GET diagnostics -> 200 {'bmp': 0, 'mpu': 0, 'gps': 0, 'spiffs': 0}
 ```
 
-Що це доводить:
-- provisioning працює (201 + токен у вигляді sha256-хеша в БД);
-- batch ingest працює;
-- **ідемпотентність**: повторний той самий батч дає `accepted:0, duplicates:6` (`ON CONFLICT DO NOTHING`);
-- прив’язка + права доступу працюють (`GET /parcels` → 200);
-- до прив’язаного трекера видно всі записи, відсортовані за часом;
-- фінальний запис має `shock:true` (є що показати у frontend).
+What this proves:
+- provisioning works (`201` + token stored as a SHA-256 hash in the database);
+- batch ingestion works;
+- **idempotency**: resending the exact same batch returns `accepted: 0, duplicates: 6` (`ON CONFLICT DO NOTHING`);
+- device binding + access permissions work (`GET /parcels` → `200`);
+- all records are visible to the bound tracker, sorted chronologically;
+- the final record includes `shock: true` (providing an event to display in the frontend).
 
-## 3. Перевірити у фронтенді
+## 3. Verify in the Frontend
 
 ```text
 http://localhost:8000/login.html
-логін sim_client / пароль SimPass1! (значення --password)
+login: sim_client / password: SimPass1! (value of --password)
 ```
 
-Очікувано: посилка `E2E посилка` у списку, маршрут на карті Львова, червоний маркер удару, графік аксельометра, діагностика `0/0/0/0`.
+Expected result: the parcel `E2E parcel` appears in the list, along with the route on the Lviv map, a red shock marker, the accelerometer chart, and `0/0/0/0` diagnostics.
 
-## 4. Параметри
+## 4. Parameters
 
-| Прапорець | За разу за разом | Опис |
+| Flag | Default | Description |
 |---|---|---|
-| `--base` | `http://localhost:8000` | база API |
-| `--tracker` | `PARCEL-001` | tracker_id |
-| `--pin` | `1234` | 4-значний PIN |
-| `--records` | `6` | кількість точок маршруту |
-| `--seed` | `20261204` | seed генератора маршруту (щоб маршрут був відтворюваний) |
-| `--bind` | off | створити клієнта + прив’язати трекер |
-| `--login` / `--password` | `sim_client` / `SimPass1!` | облікові дані клієнта для `--bind` |
+| `--base` | `http://localhost:8000` | Base API URL |
+| `--tracker` | `PARCEL-001` | `tracker_id` |
+| `--pin` | `1234` | 4-digit PIN |
+| `--records` | `6` | Number of route waypoints |
+| `--seed` | `20261204` | Route generator seed (for reproducible routes) |
+| `--bind` | off | Create a client account and bind the tracker |
+| `--login` / `--password` | `sim_client` / `SimPass1!` | Client credentials for `--bind` |
 
-## 5. Нотатки
+## 5. Notes
 
-- **Порядок дій важливий**: прив’язка (`--bind`) йде **до** інгесту, бо backend показує клієнту лише записи після `tracker.bound_at`.
-- Час записів генерується на кілька хвилин у майбутнє: коректно для клієнта і не ламає валідатор (`<= +10 хв`).
-- Маршрут — псевдовипадковий шлях навколо центру Львова (`49.8396, 24.0297`) з фінальним ударом.
-- Симулятор править тими самими HTTP-викликами, що й прошивка (`main/backend_client.c`), тому тестує той самий контракт.
+- **Execution order matters**: binding (`--bind`) runs **before** ingestion because the backend only exposes records created after `tracker.bound_at` to the client.
+- Record timestamps are generated a few minutes into the future: valid for the client and within the validator's tolerance (`<= +10 min`).
+- The route is a pseudo-random path around Lviv city center (`49.8396, 24.0297`) ending with a shock event.
+- The simulator uses the exact same HTTP requests as the firmware (`main/backend_client.c`), validating the identical API contract.

@@ -1,12 +1,12 @@
-# Документація — Smart Parcel Tracker
+# Documentation — Smart Parcel Tracker
 
-Архітектурна документація проєкту: діаграми та описи для звіту та розробки.
+Architectural documentation for the project: diagrams and specifications for reporting and development.
 
-## Архітектурні документи (Markdown + Mermaid)
+## Architectural Documents (Markdown + Mermaid)
 
-| Документ | Що всередині |
+| Document | Contents |
 |---|---|
-| [`architecture/01-system-overview.md`](./architecture/01-system-overview.md) | Загальна архітектура: C4-діаграма контейнерів, протоколи на стрілках, потоки даних, ADR |
-| [`architecture/02-web-app-architecture.md`](./architecture/02-web-app-architecture.md) | Бекенд: компонентна діаграма, UML-діаграма класів, ERD бази даних, архітектура фронтенду |
-| [`architecture/03-esp32-firmware.md`](./architecture/03-esp32-firmware.md) | Прошивка: layered-архітектура (HAL/OS/App), UML State Machine, модульна діаграма |
-| [`architecture/04-sequence-flows.md`](./architecture/04-sequence-flows.md) | Sequence-діаграми: provisioning, цикл телеметрії, керування пристроєм |
+| [`architecture/01-system-overview.md`](./architecture/01-system-overview.md) | System Overview: C4 container diagram, communication protocols, data flows, ADRs |
+| [`architecture/02-web-app-architecture.md`](./architecture/02-web-app-architecture.md) | Web Application: component diagram, UML class diagram, database ERD, frontend architecture |
+| [`architecture/03-esp32-firmware.md`](./architecture/03-esp32-firmware.md) | ESP32 Firmware: layered architecture (HAL/OS/App), UML State Machine, module diagram |
+| [`architecture/04-sequence-flows.md`](./architecture/04-sequence-flows.md) | Sequence Diagrams: device provisioning, telemetry loop, device command control |

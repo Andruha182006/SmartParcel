@@ -1,13 +1,13 @@
 # SmartParcel
 
-**SmartParcel** — це IoT-система для відстеження посилок. Прошивка на ESP32 збирає температуру, тиск, прискорення, дані про удар і координати GPS, зберігає телеметрію офлайн і передає її на FastAPI-бекенд. Дані відображаються у веб-інтерфейсі на карті та графіках.
+**SmartParcel** is an IoT system for parcel tracking. The ESP32 firmware collects temperature, atmospheric pressure, acceleration, shock events, and GPS coordinates, buffers telemetry offline, and transmits it to a FastAPI backend. The data is visualized in a web interface via interactive maps and charts.
 
 ```mermaid
 flowchart LR
-    Device[ESP32 трекер<br/>C / ESP-IDF]
-    API[FastAPI backend<br/>Python]
+    Device[ESP32 Tracker<br/>C / ESP-IDF]
+    API[FastAPI Backend<br/>Python]
     DB[(PostgreSQL)]
-    Web[Веб-інтерфейс<br/>HTML / CSS / JavaScript]
+    Web[Web Interface<br/>HTML / CSS / JavaScript]
 
     Device -->|HTTP/JSON<br/>Tracker ID + Device Token| API
     Device -->|I2C / UART / GPIO| Sensors[BMP280 / MPU6050 / GPS]
@@ -15,53 +15,53 @@ flowchart LR
     Web -->|JWT + REST API| API
 ```
 
-## Можливості
+## Features
 
-- 📍 Моніторинг координат, швидкості та стану трекера
-- 🌡️ Збір температури і атмосферного тиску
-- 💥 Реєстрація ударів і збурень руху
-- 📴 Автономне збереження телеметрії у SPIFFS та повторна відправка
-- 🔐 Реєстрація пристроїв через PIN та робота з токеном пристрою
-- 👤 Розділення ролей користувача й адміністратора
-- 🗺️ Карта маршруту, графіки телеметрії та діагностика датчиків
-- ⚙️ Налаштування порогів тривог і ручні тестові дії
+- 📍 Real-time monitoring of coordinates, speed, and tracker status
+- 🌡️ Temperature and atmospheric pressure data collection
+- 💥 Detection of physical shocks and motion disturbances
+- 📴 Offline telemetry buffering in SPIFFS with automatic retry
+- 🔐 Device provisioning via PIN and token-based authentication
+- 👤 Role-based access control (User and Administrator)
+- 🗺️ Route map, telemetry charts, and sensor diagnostics
+- ⚙️ Configurable alert thresholds and manual test actions
 
-## Структура проєкту
+## Project Structure
 
-| Компонент | Опис | Технології |
+| Component | Description | Technologies |
 |---|---|---|
-| [`SmartParcel/`](./SmartParcel) | Прошивка ESP32 та апаратні налаштування | C, ESP-IDF, FreeRTOS |
-| [`backend/`](./backend) | REST API, авторизація, база даних та міграції | Python, FastAPI, SQLAlchemy, PostgreSQL |
-| [`frontend/`](./frontend) | Клієнтська панель користувача та адміністратора | HTML, CSS, JavaScript |
-| [`docs/`](./docs) | Архітектура, схеми та тестова документація | Markdown, Mermaid, Draw.io |
-| [`e2e/`](./e2e) | Засоби і сценарії сквозного тестування | Python, pytest, httpx |
+| [`SmartParcel/`](./SmartParcel) | ESP32 firmware and hardware configuration | C, ESP-IDF, FreeRTOS |
+| [`backend/`](./backend) | REST API, authentication, database, and migrations | Python, FastAPI, SQLAlchemy, PostgreSQL |
+| [`frontend/`](./frontend) | User and administrator client dashboard | HTML, CSS, JavaScript |
+| [`docs/`](./docs) | Architecture, diagrams, and testing documentation | Markdown, Mermaid, Draw.io |
+| [`e2e/`](./e2e) | End-to-end testing tools and scenarios | Python, pytest, httpx |
 
-## Швидкий старт
+## Quick Start
 
-Потрібні:
+Prerequisites:
 
-- [ESP-IDF 6.1.1](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32/get-started/) для прошивки
+- [ESP-IDF 6.1.1](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32/get-started/) for building firmware
 - Python 3.11+
-- Docker та Docker Compose
-- Сучасний браузер
+- Docker and Docker Compose
+- A modern web browser
 
-### 1. Запуск бекенду
+### 1. Running the Backend
 
 ```bash
 cd backend
 cp .env.example .env
-# Заповніть JWT_SECRET, ADMIN_LOGIN і ADMIN_PASSWORD у файлі .env
+# Set JWT_SECRET, ADMIN_LOGIN, and ADMIN_PASSWORD in the .env file
 
 docker compose up --build
 ```
 
-API буде доступне за адресою:
+The API will be available at:
 
 - API: `http://localhost:8000`
-- Swagger: `http://localhost:8000/docs`
-- Перевірка стану: `http://localhost:8000/health`
+- Swagger UI: `http://localhost:8000/docs`
+- Health Check: `http://localhost:8000/health`
 
-Також можна запустити бекенд локально:
+Alternatively, you can run the backend locally:
 
 ```bash
 cd backend
@@ -74,28 +74,28 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-### 2. Відкриття веб-інтерфейсу
+### 2. Opening the Web Interface
 
-Через FastAPI:
+Via FastAPI:
 
 ```text
 http://localhost:8000/login.html
 ```
 
-Для окремого сервера розробки:
+Using a standalone development server:
 
 ```bash
 cd frontend
 npx serve .
 ```
 
-Якщо фронтенд і API знаходяться на різних адресах, задайте URL у [`frontend/api.js`](./frontend/api.js):
+If the frontend and API are hosted on different origins, configure the API URL in [`frontend/api.js`](./frontend/api.js):
 
 ```javascript
 window.SPT_API_URL = "http://localhost:8000";
 ```
 
-### 3. Збірка й прошивка ESP32
+### 3. Building and Flashing the ESP32
 
 ```bash
 cd SmartParcel
@@ -104,41 +104,41 @@ idf.py build
 idf.py -p COM5 flash monitor
 ```
 
-Замініть `COM5` на потрібний послідовний порт у Windows або `/dev/ttyUSB0` у Linux.
+Replace `COM5` with your serial port on Windows or `/dev/ttyUSB0` on Linux.
 
-Налаштування пінів, мереж і інтервалу відправки знаходяться у [`SmartParcel/main/config.h`](./SmartParcel/main/config.h). Детальна інструкція — у [`SmartParcel/README.md`](./SmartParcel/README.md).
+Pin mappings, network settings, and transmission intervals are configured in [`SmartParcel/main/config.h`](./SmartParcel/main/config.h). Detailed instructions can be found in [`SmartParcel/README.md`](./SmartParcel/README.md).
 
-## Реєстрація пристрою
+## Device Provisioning
 
-Типовий цикл роботи трекера:
+Typical tracker lifecycle:
 
-1. Прошивка отримує номер трекера та PIN із NVS або резервної конфігурації.
-2. ESP32 підключається до Wi-Fi.
-3. Пристрій викликає `POST /device/claim` і отримує токен.
-4. Токен зберігається у NVS.
-5. Телеметрія пакетами надсилається у `POST /device/records`.
+1. Firmware reads the tracker ID and PIN from NVS or fallback configuration.
+2. ESP32 connects to Wi-Fi.
+3. The device calls `POST /device/claim` and receives an authentication token.
+4. The token is saved to NVS.
+5. Telemetry records are sent in batches to `POST /device/records`.
 
-При втраті мережі записи спочатку додаються до журналу `telemetry.jsonl` у SPIFFS. Коли мережа повертається, накопичені записи повторно надсилаються пакетами.
+If the network connection is lost, records are appended to the `telemetry.jsonl` log file in SPIFFS. Once connectivity is restored, buffered records are retransmitted in batches.
 
-## Основні ендпоінти
+## Key Endpoints
 
-| Метод | Шлях | Призначення |
+| Method | Path | Description |
 |---|---|---|
-| `POST` | `/auth/register` | Реєстрація користувача |
-| `POST` | `/auth/login` | Вхід користувача |
-| `POST` | `/auth/admin` | Вхід адміністратора |
-| `GET` | `/parcels` | Список посилок |
-| `POST` | `/parcels` | Прив’язка посилки до трекера |
-| `GET` | `/parcels/{id}/records` | Історія телеметрії |
-| `GET` | `/parcels/{id}/diagnostics` | Діагностика датчиків |
-| `PUT` | `/parcels/{id}/alerts` | Налаштування тривог |
-| `POST` | `/device/claim` | Отримання токена пристроєм |
-| `POST` | `/device/records` | Завантаження телеметрії |
-| `GET` | `/admin/overview` | Загальний стан системи для адміністратора |
+| `POST` | `/auth/register` | User registration |
+| `POST` | `/auth/login` | User login |
+| `POST` | `/auth/admin` | Administrator login |
+| `GET` | `/parcels` | List parcels |
+| `POST` | `/parcels` | Bind a parcel to a tracker |
+| `GET` | `/parcels/{id}/records` | Telemetry history |
+| `GET` | `/parcels/{id}/diagnostics` | Sensor diagnostics |
+| `PUT` | `/parcels/{id}/alerts` | Configure alert thresholds |
+| `POST` | `/device/claim` | Claim device authentication token |
+| `POST` | `/device/records` | Upload telemetry records |
+| `GET` | `/admin/overview` | System overview for administrators |
 
-Повний список і схеми запитів доступні у Swagger: `http://localhost:8000/docs`.
+The complete endpoint list and request schemas are available in Swagger UI: `http://localhost:8000/docs`.
 
-## Формат телеметрії
+## Telemetry Payload Format
 
 ```json
 {
@@ -166,51 +166,51 @@ idf.py -p COM5 flash monitor
 }
 ```
 
-Повторно надісланий запис із тим самим трекером і часом не створює дублікат завдяки унікальному індексу в базі даних.
+Resending a record with the same tracker ID and timestamp will not create duplicates due to a unique index constraint in the database.
 
-## Апаратна конфігурація
+## Hardware Configuration
 
-| Модуль | Інтерфейс | Типові піни ESP32 |
+| Module | Interface | Default ESP32 Pins |
 |---|---|---|
 | ESP32 DEVKIT V1 | — | Target `esp32` |
 | BMP280 | I2C | SDA `GPIO21`, SCL `GPIO22` |
 | MPU6050 | I2C | SDA `GPIO18`, SCL `GPIO19` |
 | NEO-6M GPS | UART | RX `GPIO16`, TX `GPIO17` |
-| Кнопка / геркон | GPIO / EXT0 | `GPIO33` |
+| Button / Reed Switch | GPIO / EXT0 | `GPIO33` |
 
-Фактичні піни налаштовуються у [`SmartParcel/main/config.h`](./SmartParcel/main/config.h).
+Actual pin assignments can be customized in [`SmartParcel/main/config.h`](./SmartParcel/main/config.h).
 
-## Тестування
+## Testing
 
-| Рівень | Команда |
+| Level | Command |
 |---|---|
-| Unit-тести бекенду | `cd backend && python -m pytest tests/unit -q` |
-| Інтеграційні тести бекенду | `cd backend && python -m pytest tests -q` |
-| Unit-тести прошивки | `bash SmartParcel/test/run_tests.sh` |
-| Сквозні сценарії | див. [`e2e/`](./e2e) |
+| Backend Unit Tests | `cd backend && python -m pytest tests/unit -q` |
+| Backend Integration Tests | `cd backend && python -m pytest tests -q` |
+| Firmware Unit Tests | `bash SmartParcel/test/run_tests.sh` |
+| End-to-End Scenarios | see [`e2e/`](./e2e) |
 
-Перед backend-тестами встановіть dev-залежності:
+Before running backend tests, install development dependencies:
 
 ```bash
 cd backend
 pip install -r requirements-dev.txt
 ```
 
-Повна інструкція та тестові чек-листи: [`docs/testing/README.md`](./docs/testing/README.md).
+Full testing instructions and checklists: [`docs/testing/README.md`](./docs/testing/README.md).
 
-## Документація
+## Documentation
 
-- [Загальна архітектура системи](./docs/architecture/01-system-overview.md)
-- [Архітектура веб-додатку](./docs/architecture/02-web-app-architecture.md)
-- [Архітектура прошивки ESP32](./docs/architecture/03-esp32-firmware.md)
-- [Послідовності ключових сценаріїв](./docs/architecture/04-sequence-flows.md)
-- [Документація backend](./backend/README.md)
-- [Документація firmware](./SmartParcel/README.md)
-- [Документація frontend](./frontend/README.md)
+- [System Overview Architecture](./docs/architecture/01-system-overview.md)
+- [Web Application Architecture](./docs/architecture/02-web-app-architecture.md)
+- [ESP32 Firmware Architecture](./docs/architecture/03-esp32-firmware.md)
+- [Key Scenario Sequence Flows](./docs/architecture/04-sequence-flows.md)
+- [Backend Documentation](./backend/README.md)
+- [Firmware Documentation](./SmartParcel/README.md)
+- [Frontend Documentation](./frontend/README.md)
 
-## Примітки безпеки
+## Security Notes
 
-- Не додавайте `.env`, токени, паролі та секрети до Git.
-- Задайте довгий випадковий `JWT_SECRET` у продакшені.
-- Перед публічним розгортанням увімкніть перевірку TLS-сертифіката прошивки.
-- Для публічного інстансу API додайте HTTPS і обмеження частоти запитів.
+- Never commit `.env`, tokens, passwords, or secrets to Git.
+- Use a long, randomly generated `JWT_SECRET` in production.
+- Enable TLS certificate verification on the firmware before public deployment.
+- Configure HTTPS and rate limiting for publicly exposed API instances.
